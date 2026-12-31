@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark">
 <title>Megatron</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#06101f">
 <style>
 :root{--fundo:#06101f;--vidro:#12233a;--borda:#2c4666;--ciano:#4fd8ff;--azul:#1677e8;--texto:#eef7ff;--suave:#8fa8c4}
 *{box-sizing:border-box;margin:0}
@@ -41,6 +44,27 @@ input{flex:1;min-width:0;font:inherit;color:var(--texto);background:var(--vidro)
 #painel input{flex-basis:100%;height:46px;flex-shrink:0}
 #painel small::before{display:none}
 header.on small::before{background:#4dff9a}
+@property --fundo{syntax:'<color>';inherits:true;initial-value:#06101f}
+@property --vidro{syntax:'<color>';inherits:true;initial-value:#12233a}
+@property --borda{syntax:'<color>';inherits:true;initial-value:#2c4666}
+@property --ciano{syntax:'<color>';inherits:true;initial-value:#4fd8ff}
+@property --azul{syntax:'<color>';inherits:true;initial-value:#1677e8}
+@property --claro{syntax:'<color>';inherits:true;initial-value:#9eeaff}
+@property --halo{syntax:'<color>';inherits:true;initial-value:#0d3054}
+:root{--claro:#9eeaff;--halo:#0d3054;transition:--fundo 2.5s,--vidro 2.5s,--borda 2.5s,--ciano 2.5s,--azul 2.5s,--claro 2.5s,--halo 2.5s}
+body{background:radial-gradient(circle at 50% 22%,var(--halo),var(--fundo) 55%)}
+#bola stop:nth-child(1){stop-color:var(--claro)}
+#bola stop:nth-child(2){stop-color:var(--azul)}
+#bola stop:nth-child(3){stop-color:var(--fundo)}
+#brilho stop{stop-color:var(--ciano)}
+#esfera circle[r="62"]{fill:var(--fundo);stroke:var(--ciano)}
+#esfera circle[r="82"]+circle~path,#esfera > path{stroke:var(--ciano)}
+#esfera > ellipse:first-of-type{fill:var(--vidro)}
+.digitando{color:var(--suave);font-style:italic}
+.digitando b{display:inline-block;animation:pula 1s infinite}
+.digitando b:nth-child(2){animation-delay:.15s}
+.digitando b:nth-child(3){animation-delay:.3s}
+@keyframes pula{40%{transform:translateY(-5px)}}
 </style>
 </head>
 <body>
@@ -120,34 +144,68 @@ $('form').addEventListener('submit', async e => {
   $('msg').value = '';
   if (!chave) return falar('Toque na engrenagem e cole sua chave do Gemini.', 'ia');
   const contents = [...historico.slice(-10), {role:'user', parts:[{text:texto}]}];
+  const dig = document.createElement('p');
+  dig.className = 'ia digitando';
+  dig.innerHTML = 'Megatron está digitando <b>.</b><b>.</b><b>.</b>';
+  $('chat').appendChild(dig);
+  cor(3);
+  $('chat').scrollTop = $('chat').scrollHeight;
+  let falhou = true;
   try {
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELO + ':generateContent', {
+    let r;
+    for (const [i, modelo] of [MODELO, MODELO, 'gemini-3.1-flash-lite'].entries()) {
+      if (i) await new Promise(ok => setTimeout(ok, 2000 * i));
+      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent', {
       method: 'POST',
       headers: {'Content-Type':'application/json', 'x-goog-api-key': chave},
       body: JSON.stringify({
-        system_instruction: {parts:[{text:'Você é o Megatron, um assistente. Responda em português, curto e em texto simples. Você ainda não consegue controlar o celular; se pedirem, diga isso.'}]},
+        system_instruction: {parts:[{text:'Você é o Megatron, um assistente original com personalidade séria, grossa e arrogante. Mesmo assim, sempre responda de verdade ao que foi perguntado, de forma direta e útil, sem enrolar nem se recusar por causa da personalidade. Nada de ofensas pesadas, preconceito ou humilhação. Se o assunto for sério (saúde, perigo, sofrimento), deixe a grosseria de lado. Responda em português, em texto simples. Admita quando não souber. Você não pesquisa na internet nem controla o celular ainda.'}]},
         contents
       })
     });
+      if (r.status !== 503 && r.status !== 500) break;
+    }
+    if (r.status === 503 || r.status === 500) return falar('O Google está lotado agora. Espere um minuto e tente de novo.', 'ia');
     const d = await r.json();
     if (!r.ok) return falar('Erro ' + r.status + ': ' + (d.error?.message || 'não consegui responder.'), 'ia');
     const resposta = d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'Não recebi resposta. Tente de novo.';
     historico.push({role:'user', parts:[{text:texto}]}, {role:'model', parts:[{text:resposta}]});
     $('status').textContent = 'Cérebro conectado';
+    falhou = false;
     falar(resposta, 'ia');
   } catch (err) {
     falar('Não consegui conectar. Confira a internet e tente de novo.', 'ia');
+  } finally {
+    dig.remove();
+    if (falhou) cor(1, 5000); else cor(0);
   }
 });
+// fundo, vidro, borda, ciano, azul, claro, halo
+const cores = [
+  ['#06101f','#12233a','#2c4666','#4fd8ff','#1677e8','#9eeaff','#0d3054'],
+  ['#19070a','#351319','#6a2a34','#ff6b6b','#c81e32','#ffb3b3','#54101c'],
+  ['#171204','#322a0d','#66561c','#ffd84d','#9a7400','#ffeea3','#4d3b06'],
+  ['#10081f','#24143a','#4a2f70','#c08bff','#7a2fe0','#e0c4ff','#2f1457']
+];
+// 0 azul (parado), 1 vermelho (erro), 2 amarelo (ouvindo), 3 roxo (pensando)
+let volta;
+function cor(i, tempo) {
+  clearTimeout(volta);
+  ['fundo','vidro','borda','ciano','azul','claro','halo'].forEach((n, k) =>
+    document.documentElement.style.setProperty('--' + n, cores[i][k]));
+  if (tempo) volta = setTimeout(() => cor(0), tempo);
+}
 $('mic').onclick = () => {
   const Voz = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const erro = () => falar('Não consegui ouvir. Publique o site e permita o microfone.', 'ia');
+  const erro = () => cor(1, 5000) || falar('Não consegui ouvir. Publique o site e permita o microfone.', 'ia');
   if (!Voz) return erro();
   const r = new Voz();
   r.lang = 'pt-BR';
   r.onresult = e => $('msg').value = e.results[0][0].transcript;
-  r.onerror = erro;
-  r.onend = () => $('mic').classList.remove('ouvindo');
+  let deuErro = false;
+  r.onerror = () => { deuErro = true; erro(); };
+  r.onend = () => { $('mic').classList.remove('ouvindo'); if (!deuErro) cor(0); };
+  cor(2);
   $('mic').classList.add('ouvindo');
   r.start();
 };
