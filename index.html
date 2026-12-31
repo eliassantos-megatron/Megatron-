@@ -36,14 +36,25 @@ input{flex:1;min-width:0;font:inherit;color:var(--texto);background:var(--vidro)
 #linhas i{position:absolute;top:100%;width:2px;height:90px;background:linear-gradient(#fff,transparent);opacity:.35;animation:subir 6s linear infinite}
 @keyframes subir{to{transform:translateY(calc(-100vh - 90px))}}
 @media (prefers-reduced-motion:reduce){#linhas{display:none}}
+#painel{margin:0 10px;padding:12px;background:var(--vidro);border:1px solid var(--ciano);border-radius:16px;display:none;flex-wrap:wrap;gap:8px}
+#painel.aberto{display:flex}
+#painel input{flex-basis:100%;height:46px;flex-shrink:0}
+#painel small::before{display:none}
+header.on small::before{background:#4dff9a}
 </style>
 </head>
 <body>
 <div id="linhas" aria-hidden="true"><i style="left:6%;animation-delay:0s;animation-duration:6s"></i><i style="left:17%;animation-delay:-3s;animation-duration:8s"></i><i style="left:29%;animation-delay:-5s;animation-duration:5s"></i><i style="left:41%;animation-delay:-1s;animation-duration:9s"></i><i style="left:55%;animation-delay:-6s;animation-duration:7s"></i><i style="left:68%;animation-delay:-2s;animation-duration:6s"></i><i style="left:79%;animation-delay:-4s;animation-duration:8s"></i><i style="left:92%;animation-delay:-7s;animation-duration:7s"></i></div>
 <header>
-  <div><h1>MEGATRON</h1><small>Cérebro desconectado</small></div>
+  <div><h1>MEGATRON</h1><small id="status">Cérebro desconectado</small></div>
   <button id="config" aria-label="Configurações"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
 </header>
+<div id="painel">
+  <input id="chave" type="password" placeholder="Cole aqui a chave do Gemini" aria-label="Chave do Gemini" autocomplete="off">
+  <button type="button" id="salvar">Salvar chave</button>
+  <button type="button" id="apagar">Apagar chave</button>
+  <small>A chave fica salva só neste navegador.</small>
+</div>
 <svg id="esfera" viewBox="0 0 400 270" aria-hidden="true">
   <defs>
     <radialGradient id="bola" cx="40%" cy="32%" r="70%"><stop offset="0" stop-color="#9eeaff"/><stop offset=".4" stop-color="#1677e8"/><stop offset="1" stop-color="#04152e"/></radialGradient>
@@ -75,16 +86,59 @@ function falar(texto, quem) {
   $('chat').appendChild(p);
   $('chat').scrollTop = $('chat').scrollHeight;
 }
-$('form').addEventListener('submit', e => {
+const MODELO = 'gemini-3.5-flash-lite';
+const historico = [];
+let chave = '';
+try { chave = localStorage.getItem('chave') || ''; } catch (e) {}
+function estado() {
+  $('status').textContent = chave ? 'Chave salva' : 'Cérebro desconectado';
+  document.querySelector('header').classList.toggle('on', !!chave);
+}
+estado();
+$('config').onclick = () => $('painel').classList.toggle('aberto');
+$('salvar').onclick = () => {
+  const v = $('chave').value.trim();
+  if (!v) return;
+  chave = v;
+  try { localStorage.setItem('chave', v); } catch (e) {}
+  $('chave').value = '';
+  $('painel').classList.remove('aberto');
+  estado();
+  falar('Chave salva. Mande uma mensagem para testar.', 'ia');
+};
+$('apagar').onclick = () => {
+  chave = '';
+  try { localStorage.removeItem('chave'); } catch (e) {}
+  estado();
+  falar('Chave apagada.', 'ia');
+};
+$('form').addEventListener('submit', async e => {
   e.preventDefault();
   const texto = $('msg').value.trim();
   if (!texto) return;
   falar(texto, 'eu');
   $('msg').value = '';
-  // Na rota 3, o Gemini entra aqui
-  falar('Meu cérebro ainda não foi conectado.', 'ia');
+  if (!chave) return falar('Toque na engrenagem e cole sua chave do Gemini.', 'ia');
+  const contents = [...historico.slice(-10), {role:'user', parts:[{text:texto}]}];
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + MODELO + ':generateContent', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'x-goog-api-key': chave},
+      body: JSON.stringify({
+        system_instruction: {parts:[{text:'Você é o Megatron, um assistente. Responda em português, curto e em texto simples. Você ainda não consegue controlar o celular; se pedirem, diga isso.'}]},
+        contents
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) return falar('Erro ' + r.status + ': ' + (d.error?.message || 'não consegui responder.'), 'ia');
+    const resposta = d.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || 'Não recebi resposta. Tente de novo.';
+    historico.push({role:'user', parts:[{text:texto}]}, {role:'model', parts:[{text:resposta}]});
+    $('status').textContent = 'Cérebro conectado';
+    falar(resposta, 'ia');
+  } catch (err) {
+    falar('Não consegui conectar. Confira a internet e tente de novo.', 'ia');
+  }
 });
-$('config').onclick = () => falar('As configurações chegam junto com o cérebro.', 'ia');
 $('mic').onclick = () => {
   const Voz = window.SpeechRecognition || window.webkitSpeechRecognition;
   const erro = () => falar('Não consegui ouvir. Publique o site e permita o microfone.', 'ia');
