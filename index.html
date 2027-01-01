@@ -17,7 +17,7 @@ header{display:flex;align-items:center;gap:12px;margin:10px;padding:10px 14px;ba
 h1{font-size:1.05rem;letter-spacing:.08em}
 small{color:var(--suave)}
 small::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffb84d;margin-right:6px}
-header button{margin-left:auto}
+header div{margin-right:auto}
 button{font:inherit;color:var(--texto);background:var(--vidro);border:1px solid var(--borda);border-radius:14px;min-width:46px;height:46px;display:grid;place-items:center;padding:0 12px}
 svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #esfera{width:100%;height:30vh;min-height:130px;flex-shrink:1}
@@ -65,12 +65,51 @@ body{background:radial-gradient(circle at 50% 22%,var(--halo),var(--fundo) 55%)}
 .digitando b:nth-child(2){animation-delay:.15s}
 .digitando b:nth-child(3){animation-delay:.3s}
 @keyframes pula{40%{transform:translateY(-5px)}}
+.caixa{display:none;flex-wrap:wrap;gap:8px;margin:0 10px;padding:10px;background:var(--vidro);border:1px solid var(--ciano);border-radius:16px;max-height:35vh;overflow-y:auto;flex-shrink:0}
+.caixa.aberto{display:flex}
+.caixa button.sel{background:var(--azul)}
+#grito{text-align:center;font-size:1.5rem;font-weight:800;color:var(--ciano);text-shadow:0 0 12px var(--ciano)}
+#grito[hidden]{display:none}
+#esfera{cursor:pointer}
+p{white-space:pre-wrap}
+table{border-collapse:collapse;font-size:.85rem;white-space:normal}
+td{border:1px solid var(--borda);padding:5px 7px}
+.larga{max-width:100%;overflow-x:auto;flex-shrink:0}
+#palco{position:relative;display:flex;flex-shrink:0}
+#palco #esfera{height:32vh;min-height:220px}
+#modos{position:absolute;inset:0;pointer-events:none}
+#modos button{position:absolute;left:calc(50% - 56px);top:calc(50% - 23px);width:112px;font-size:.8rem;line-height:1.1;border-color:var(--ciano);box-shadow:0 0 12px var(--ciano);opacity:0;visibility:hidden;transition:.45s cubic-bezier(.2,1.4,.4,1)}
+#modos.aberto button{opacity:1;visibility:visible;pointer-events:auto;animation:voar 2.4s ease-in-out .45s infinite alternate}
+#modos button.sel{background:var(--azul)}
+#modos.aberto button:nth-child(-n+3){left:6px}
+#modos.aberto button:nth-child(n+4){left:calc(100% - 118px)}
+#modos.aberto button:nth-child(3n+1){top:4%}
+#modos.aberto button:nth-child(3n+2){top:42%}
+#modos.aberto button:nth-child(3n){top:78%}
+#modos button:nth-child(even){animation-delay:1.2s}
+@keyframes voar{to{translate:0 -9px}}
+#sombra{position:fixed;inset:0;background:#000a;z-index:20;display:none}
+#sombra.aberto{display:block}
+#hist{position:fixed;top:0;bottom:0;left:0;width:78%;max-width:300px;z-index:21;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:16px 12px;background:var(--fundo);border-right:1px solid var(--ciano);translate:-105% 0;visibility:hidden;transition:.3s}
+#hist.aberto{translate:0 0;visibility:visible}
+#hist button{display:block;flex-shrink:0;width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#esfera,#esfera:focus,#esfera:focus-visible{outline:none;-webkit-tap-highlight-color:transparent;user-select:none}
+.girando .anel{animation:girar 1.6s linear infinite}
+.girando .anel:nth-of-type(even){animation-direction:reverse}
+.girando .luz{animation-duration:.6s}
+@keyframes girar{from{rotate:0deg}to{rotate:360deg}}
+#previa{display:flex;align-items:center;gap:10px;padding:0 12px}
+#previa[hidden]{display:none}
+#previa img{height:56px;border-radius:10px;border:1px solid var(--ciano)}
+p img{display:block;max-width:100%;max-height:180px;border-radius:10px;margin-bottom:6px}
 </style>
 </head>
 <body>
 <div id="linhas" aria-hidden="true"><i style="left:6%;animation-delay:0s;animation-duration:6s"></i><i style="left:17%;animation-delay:-3s;animation-duration:8s"></i><i style="left:29%;animation-delay:-5s;animation-duration:5s"></i><i style="left:41%;animation-delay:-1s;animation-duration:9s"></i><i style="left:55%;animation-delay:-6s;animation-duration:7s"></i><i style="left:68%;animation-delay:-2s;animation-duration:6s"></i><i style="left:79%;animation-delay:-4s;animation-duration:8s"></i><i style="left:92%;animation-delay:-7s;animation-duration:7s"></i></div>
 <header>
+  <button type="button" id="verhist" aria-label="Histórico">☰</button>
   <div><h1>MEGATRON</h1><small id="status">Cérebro desconectado</small></div>
+  <button type="button" id="voz" aria-label="Ligar ou desligar a voz">🔊</button>
   <button id="config" aria-label="Configurações"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg></button>
 </header>
 <div id="painel">
@@ -79,7 +118,11 @@ body{background:radial-gradient(circle at 50% 22%,var(--halo),var(--fundo) 55%)}
   <button type="button" id="apagar">Apagar chave</button>
   <small>A chave fica salva só neste navegador.</small>
 </div>
-<svg id="esfera" viewBox="0 0 400 270" aria-hidden="true">
+<div id="sombra"></div>
+<nav id="hist" aria-label="Histórico"></nav>
+<div id="grito">Fale, inseto!</div>
+<div id="palco">
+<svg id="esfera" viewBox="30 -20 340 310" role="button" tabindex="0" aria-label="Escolher modo">
   <defs>
     <radialGradient id="bola" cx="40%" cy="32%" r="70%"><stop offset="0" stop-color="#9eeaff"/><stop offset=".4" stop-color="#1677e8"/><stop offset="1" stop-color="#04152e"/></radialGradient>
     <radialGradient id="brilho"><stop offset="0" stop-color="#bff4ff"/><stop offset="1" stop-color="#4fd8ff" stop-opacity="0"/></radialGradient>
@@ -95,20 +138,46 @@ body{background:radial-gradient(circle at 50% 22%,var(--halo),var(--fundo) 55%)}
   <g class="anel"><g transform="rotate(22 200 135)"><path d="M50 135A150 42 0 0 0 350 135"/><path class="luz" d="M50 135A150 42 0 0 0 350 135"/></g></g>
   <g class="anel" style="animation-delay:-4s"><g transform="rotate(-24 200 135)"><path d="M50 135A150 42 0 0 0 350 135"/><path class="luz" d="M50 135A150 42 0 0 0 350 135"/></g></g>
 </svg>
-<main id="chat" aria-live="polite"><p class="ia">Megatron online. O que você precisa?</p></main>
+<div id="modos"></div>
+</div>
+<main id="chat" aria-live="polite"></main>
+<div id="previa" hidden><img id="mini" alt="Foto escolhida"><button type="button" id="tirar">Remover</button></div>
 <form id="form">
+  <button type="button" id="clipe" aria-label="Enviar imagem">📎</button>
+  <input type="file" id="arquivo" accept="image/*" hidden>
   <button type="button" id="mic" aria-label="Falar"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
   <input id="msg" placeholder="Digite seu pedido" aria-label="Seu pedido" autocomplete="off">
   <button class="enviar">Enviar</button>
 </form>
 <script>
 const $ = id => document.getElementById(id);
-function falar(texto, quem) {
+function rolar() { $('chat').scrollTop = $('chat').scrollHeight; }
+function falar(texto, quem, digitar) {
+  $('grito').hidden = true;
   const p = document.createElement('p');
   p.className = quem;
-  p.textContent = texto;
   $('chat').appendChild(p);
-  $('chat').scrollTop = $('chat').scrollHeight;
+  const linhas = texto.split('\n').filter(l => l.trim().startsWith('|'));
+  if (quem === 'ia' && linhas.length > 1) {
+    p.classList.add('larga');
+    const t = document.createElement('table');
+    linhas.filter(l => !/^[\s|:-]+$/.test(l)).forEach(l => {
+      const tr = t.insertRow();
+      l.trim().replace(/^\||\|$/g, '').split('|').forEach(c => tr.insertCell().textContent = c.trim());
+    });
+    p.appendChild(t);
+  } else if (digitar) {
+    const passo = Math.ceil(texto.length / 400);
+    let n = 0;
+    const id = setInterval(() => {
+      n += passo;
+      const noFim = $('chat').scrollHeight - $('chat').scrollTop - $('chat').clientHeight < 60;
+      p.textContent = texto.slice(0, n);
+      if (noFim) rolar();
+      if (n >= texto.length) clearInterval(id);
+    }, 25);
+  } else p.textContent = texto;
+  rolar();
 }
 const MODELO = 'gemini-3.5-flash-lite';
 const historico = [];
@@ -138,12 +207,22 @@ $('apagar').onclick = () => {
 };
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
-  const texto = $('msg').value.trim();
+  const texto = $('msg').value.trim() || (foto ? 'O que tem nessa imagem?' : '');
   if (!texto) return;
+  const conv = atual;
   falar(texto, 'eu');
+  const partes = [{text: texto}];
+  if (foto && chave) {
+    partes.push({inline_data: {mime_type: 'image/jpeg', data: foto.split(',')[1]}});
+    const img = document.createElement('img');
+    img.src = foto; img.alt = 'Foto enviada';
+    $('chat').lastElementChild.prepend(img);
+    tirarFoto();
+    rolar();
+  }
   $('msg').value = '';
   if (!chave) return falar('Toque na engrenagem e cole sua chave do Gemini.', 'ia');
-  const contents = [...historico.slice(-10), {role:'user', parts:[{text:texto}]}];
+  const contents = [...historico.slice(-10), {role:'user', parts: partes}];
   const dig = document.createElement('p');
   dig.className = 'ia digitando';
   dig.innerHTML = 'Megatron está digitando <b>.</b><b>.</b><b>.</b>';
@@ -159,7 +238,7 @@ $('form').addEventListener('submit', async e => {
       method: 'POST',
       headers: {'Content-Type':'application/json', 'x-goog-api-key': chave},
       body: JSON.stringify({
-        system_instruction: {parts:[{text:'Você é o Megatron, um assistente original com personalidade séria, grossa e arrogante. Mesmo assim, sempre responda de verdade ao que foi perguntado, de forma direta e útil, sem enrolar nem se recusar por causa da personalidade. Nada de ofensas pesadas, preconceito ou humilhação. Se o assunto for sério (saúde, perigo, sofrimento), deixe a grosseria de lado. Responda em português, em texto simples. Admita quando não souber. Você não pesquisa na internet nem controla o celular ainda.'}]},
+        system_instruction: {parts:[{text:'Você é o Megatron, um assistente original com personalidade séria, grossa e arrogante. Mesmo assim, sempre responda de verdade ao que foi perguntado, de forma direta e útil, sem enrolar nem se recusar por causa da personalidade. Nada de ofensas pesadas, preconceito ou humilhação. Se o assunto for sério (saúde, perigo, sofrimento), deixe a grosseria de lado. Responda em português, em texto simples. Admita quando não souber. Você não pesquisa na internet nem controla o celular ainda. ' + MODOS[modo][1]}]},
         contents
       })
     });
@@ -172,9 +251,13 @@ $('form').addEventListener('submit', async e => {
     historico.push({role:'user', parts:[{text:texto}]}, {role:'model', parts:[{text:resposta}]});
     $('status').textContent = 'Cérebro conectado';
     falhou = false;
-    falar(resposta, 'ia');
+    conv.msgs.push(['eu', texto], ['ia', resposta]);
+    guardar(conv);
+    if (conv === atual) { falar(resposta, 'ia', true); dizer(resposta); }
   } catch (err) {
-    falar('Não consegui conectar. Confira a internet e tente de novo.', 'ia');
+    falar(location.hostname.endsWith('github.io')
+      ? 'Não consegui conectar. Confira a internet e tente de novo.'
+      : 'Você abriu o arquivo, não o site. Abra pelo ícone do Megatron ou pelo link do github.io.', 'ia');
   } finally {
     dig.remove();
     if (falhou) cor(1, 5000); else cor(0);
@@ -195,19 +278,130 @@ function cor(i, tempo) {
     document.documentElement.style.setProperty('--' + n, cores[i][k]));
   if (tempo) volta = setTimeout(() => cor(0), tempo);
 }
+const MODOS = [
+  ['Normal', ''],
+  ['Resumir', 'Responda resumido, em no máximo 3 frases.'],
+  ['Explicação profunda', 'Explique a fundo, com detalhes e exemplos.'],
+  ['Planilha', 'Responda com uma tabela, uma linha por item, colunas separadas por |.'],
+  ['Passo a passo', 'Responda em passos numerados e curtos.'],
+  ['Ideias', 'Dê 5 ideias criativas sobre o pedido.']
+];
+let modo = 0;
+function botao(pai, nome, acao) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = nome; b.onclick = acao;
+  $(pai).appendChild(b);
+  return b;
+}
+MODOS.forEach((m, i) => botao('modos', m[0], () => {
+  modo = i;
+  [...$('modos').children].forEach((b, k) => b.classList.toggle('sel', k === i));
+  fecharModos();
+  $('msg').placeholder = i ? 'Modo: ' + m[0] : 'Digite seu pedido';
+}));
+$('modos').children[0].classList.add('sel');
+function fecharModos() {
+  $('modos').classList.remove('aberto');
+  $('esfera').classList.remove('girando');
+}
+$('esfera').onclick = () => {
+  const abriu = $('modos').classList.toggle('aberto');
+  $('esfera').classList.toggle('girando', abriu);
+};
+function fecharHist() {
+  $('hist').classList.remove('aberto');
+  $('sombra').classList.remove('aberto');
+}
+$('sombra').onclick = fecharHist;
+
+let conversas = [];
+try { conversas = JSON.parse(localStorage.getItem('conversas')) || []; } catch (e) {}
+let atual = { msgs: [] };
+function gravar() { try { localStorage.setItem('conversas', JSON.stringify(conversas)); } catch (e) {} }
+function guardar(c) {
+  conversas = [c, ...conversas.filter(x => x !== c)].slice(0, 10);
+  gravar();
+}
+function abrir(c) {
+  atual = c;
+  $('chat').textContent = '';
+  $('grito').hidden = false;
+  c.msgs.forEach(([quem, texto]) => falar(texto, quem));
+  historico.length = 0;
+  c.msgs.forEach(([quem, texto]) => historico.push({ role: quem === 'eu' ? 'user' : 'model', parts: [{ text: texto }] }));
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  fecharHist();
+}
+$('verhist').onclick = () => {
+  fecharModos();
+  $('hist').classList.add('aberto');
+  $('sombra').classList.add('aberto');
+  $('hist').textContent = '';
+  botao('hist', '+ Nova conversa', () => abrir({ msgs: [] }));
+  conversas.forEach(c => botao('hist', c.msgs[0][1].slice(0, 30), () => abrir(c)));
+  botao('hist', 'Apagar tudo', () => { conversas = []; gravar(); abrir({ msgs: [] }); });
+};
+
+let comVoz = true;
+function dizer(texto) {
+  if (!comVoz || !window.speechSynthesis) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto.replace(/[|*#]/g, ' '));
+  u.lang = 'pt-BR';
+  u.pitch = 0.3;
+  u.rate = 0.9;
+  speechSynthesis.speak(u);
+}
+$('voz').onclick = () => {
+  comVoz = !comVoz;
+  $('voz').textContent = comVoz ? '🔊' : '🔇';
+  if (!comVoz && window.speechSynthesis) speechSynthesis.cancel();
+};
+
 $('mic').onclick = () => {
   const Voz = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const erro = () => cor(1, 5000) || falar('Não consegui ouvir. Publique o site e permita o microfone.', 'ia');
-  if (!Voz) return erro();
+  if (!Voz) return falar('Este navegador não entende voz. Abra pelo Chrome.', 'ia');
+  if (window.speechSynthesis) speechSynthesis.cancel();
   const r = new Voz();
   r.lang = 'pt-BR';
-  r.onresult = e => $('msg').value = e.results[0][0].transcript;
   let deuErro = false;
-  r.onerror = () => { deuErro = true; erro(); };
+  r.onresult = e => {
+    $('msg').value = e.results[0][0].transcript;
+    $('form').requestSubmit();
+  };
+  r.onerror = e => {
+    deuErro = true;
+    cor(1, 5000);
+    falar(e.error === 'not-allowed'
+      ? 'Microfone bloqueado. Feche balões flutuantes de outros apps e libere o microfone do Chrome e deste site.'
+      : 'Não consegui ouvir (' + e.error + '). Tente de novo.', 'ia');
+  };
   r.onend = () => { $('mic').classList.remove('ouvindo'); if (!deuErro) cor(0); };
   cor(2);
   $('mic').classList.add('ouvindo');
   r.start();
+};
+let foto = null;
+function tirarFoto() { foto = null; $('previa').hidden = true; $('arquivo').value = ''; }
+$('clipe').onclick = () => $('arquivo').click();
+$('tirar').onclick = tirarFoto;
+$('arquivo').onchange = () => {
+  const f = $('arquivo').files[0];
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = img.width * k; c.height = img.height * k;
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    foto = c.toDataURL('image/jpeg', 0.8);
+    $('mini').src = foto;
+    $('previa').hidden = false;
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => { tirarFoto(); falar('Não consegui abrir essa imagem.', 'ia'); };
+  img.src = url;
 };
 </script>
 </body>
